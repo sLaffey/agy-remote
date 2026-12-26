@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "src/contract.ts",
+    "src/config/**/*.ts",
+    "src/transport/**/*.ts",
+    "src/session/**/*.ts",
+    "src/sessions/**/*.ts",
+    "src/jobs/**/*.ts",
+    "src/audit/**/*.ts",
+    "src/util/**/*.ts",
+    "src/runtime.ts",
+    "src/mcp/**/*.ts",
+    "src/tools/**/*.ts",
+    "src/index.ts",
+    "test/protocol/**/*.ts",
+    "test/fakes/**/*.ts",
+    "test/helpers/**/*.ts"
+  ]
+}

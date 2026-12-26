@@ -1,0 +1,5 @@
+node_modules/
+.research/
+.agents/agy-remote/
+.agents/plugins/agy-remote/
+*.log

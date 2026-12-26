@@ -1,0 +1,29 @@
+{
+  "name": "agy-remote",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run an Antigravity session on a remote SSH host: one-shot exec, persistent shell, tmux/nohup jobs, remote files.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.core.json && tsc --noEmit -p tsconfig.surface.json",
+    "typecheck:core": "tsc --noEmit -p tsconfig.core.json",
+    "typecheck:surface": "tsc --noEmit -p tsconfig.surface.json",
+    "build": "node scripts/build.mjs",
+    "test:unit": "node --import tsx --test 'test/unit/**/*.test.ts'",
+    "test:protocol": "node --import tsx --test 'test/protocol/**/*.test.ts'",
+    "test:integration": "node --import tsx --test 'test/integration/**/*.test.ts'",
+    "test": "npm run test:unit && npm run test:protocol",
+    "validate": "agy plugin validate --strict .",
+    "verify": "bash scripts/verify.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

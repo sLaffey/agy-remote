@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-remote",
+  "displayName": "agy-remote",
+  "description": "Run commands, a persistent shell and background jobs on a remote SSH host from Antigravity, with host allowlisting, a remote root sandbox, read-only mode and an audit log.",
+  "version": "0.1.0",
+  "author": "Laffey",
+  "license": "MIT",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Check the remote connection status and show which host and root this workspace is attached to",
+    "Run the test suite on the remote host as a background job and report the result",
+    "Show the last 200 lines of the newest remote job log"
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "mcpServers": {
+    "remote": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/dist/mcp-server.mjs"
+      ],
+      "cwd": "${PLUGIN_ROOT}",
+      "timeoutSeconds": 300,
+      "tools": {
+        "remote_status": {
+          "eager": true
+        },
+        "remote_connect": {
+          "eager": true
+        },
+        "remote_exec": {
+          "eager": true
+        },
+        "remote_shell_exec": {
+          "eager": true
+        },
+        "remote_shell_state": {
+          "eager": true
+        },
+        "remote_job_start": {
+          "eager": true
+        },
+        "remote_job_status": {
+          "eager": true
+        },
+        "remote_job_output": {
+          "eager": true
+        },
+        "remote_job_cancel": {
+          "eager": true
+        },
+        "remote_job_list": {
+          "eager": true
+        },
+        "remote_session_list": {
+          "eager": true
+        },
+        "remote_session_kill": {
+          "eager": true
+        },
+        "remote_read": {
+          "eager": true
+        },
+        "remote_write": {
+          "eager": true
+        },
+        "remote_edit": {
+          "eager": true
+        },
+        "remote_search": {
+          "eager": true
+        },
+        "remote_fs": {
+          "eager": true
+        }
+      }
+    }
+  }
+}
