@@ -1,5 +1,5 @@
 /**
- * agy-remote core — persistent shell marker protocol (M1-CONTRACT.md §4).
+ * agy-remote core — persistent shell marker protocol (see docs/protocols.md).
  *
  * A marker is `MARKER_PREFIX + <32 hex nonce> + "__"`, regenerated for every
  * command. Parsing uses the frozen MARKER_RE_SOURCE, so a marker-looking line

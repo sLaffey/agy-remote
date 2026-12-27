@@ -1,5 +1,5 @@
 /**
- * agy-remote core — bounded stream buffer (M4 / D20).
+ * agy-remote core — bounded stream buffer.
  *
  * A model can make a remote command print gigabytes; buffering all of it in the
  * MCP server would OOM long before the host truncates the reply. This keeps at

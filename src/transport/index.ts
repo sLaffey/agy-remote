@@ -1,5 +1,5 @@
 /**
- * agy-remote core — SSH transport (M1-CONTRACT.md §6 / §7).
+ * agy-remote core — SSH transport (see docs/protocols.md).
  *
  * Every ssh invocation is `spawn(binary, [...argv])`: no `shell: true`, no
  * string concatenation of a command line. Model text only ever reaches the
@@ -39,7 +39,7 @@ type SshRun = {
   code: number | null;
   timedOut: boolean;
   durationMs: number;
-  /** True when either stream hit the in-memory cap (D20). */
+  /** True when either stream hit the in-memory cap. */
   truncated: boolean;
   /** Bytes dropped from stdout + stderr by the cap. */
   omittedBytes: number;
@@ -320,7 +320,7 @@ export function createSshTransport(
 
     async shell(): Promise<Shell> {
       if (shellInstance) return shellInstance;
-      // Default shell: bash when the remote has it, else sh (M1-CONTRACT §2.1).
+      // Default shell: bash when the remote has it, else sh.
       const resolvedShell = ctx.project.shell ?? ((await probe()).hasBash ? 'bash' : 'sh');
       shellInstance = createPersistentShell({
         spawn: () =>

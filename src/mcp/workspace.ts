@@ -1,7 +1,7 @@
 /**
  * Workspace resolution for the MCP server process.
  *
- * Order (frozen by the M1 task):
+ * Order:
  *   1. `AGY_REMOTE_WORKSPACE` environment variable
  *   2. walk up from `PLUGIN_ROOT` (or cwd) until a directory contains
  *      `.agents/` or `.git/`

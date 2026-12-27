@@ -24,7 +24,7 @@ const NEW_TOOLS = ['remote_read', 'remote_write', 'remote_edit', 'remote_search'
 
 /* --------------------------------------------------------------- schemas */
 
-test('the 5 M2 tool schemas stay within 1280 bytes and reject extra properties', () => {
+test('the 5 file-layer tool schemas stay within 1280 bytes and reject extra properties', () => {
   const tools = createTools();
   for (const name of NEW_TOOLS) {
     const tool = tools.find((item) => item.name === name);
@@ -685,7 +685,7 @@ test('remote_fs list output is sliced and footered when it exceeds the configure
 
 /* ---------------------------------------------------------- output budget */
 
-test('every M2 tool routes its payload through runtime.sliceOutput', async () => {
+test('every file-layer tool routes its payload through runtime.sliceOutput', async () => {
   await withClient(async (mcp, runtime) => {
     const calls: Array<[string, Record<string, unknown>]> = [
       ['remote_read', { paths: ['a.txt'] }],

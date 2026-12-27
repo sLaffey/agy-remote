@@ -6,6 +6,9 @@
   "version": "0.1.0",
   "author": "Laffey",
   "license": "MIT",
+  "homepage": "https://github.com/sLaffey/agy-remote",
+  "repository": "https://github.com/sLaffey/agy-remote",
+  "keywords": ["ssh", "remote", "mcp", "antigravity", "plugin"],
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Check the remote connection status and show which host and root this workspace is attached to",

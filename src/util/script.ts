@@ -50,9 +50,8 @@ export type ExecScriptInput = {
 };
 
 /**
- * One-shot exec skeleton (M1-CONTRACT.md §6, with the root canonicalisation
- * required by the architect's review): cd -> canonicalise root -> re-check
- * `pwd -P` -> decode + run the command.
+ * One-shot exec skeleton: cd -> canonicalise root -> re-check `pwd -P` ->
+ * decode + run the command.
  */
 export function buildExecScript(input: ExecScriptInput): string {
   const cmd = toBase64(input.command);
@@ -64,7 +63,7 @@ export function buildExecScript(input: ExecScriptInput): string {
 }
 
 /**
- * Persistent-shell wrapper (M1-CONTRACT.md §4).
+ * Persistent-shell wrapper (see docs/protocols.md).
  *
  * `eval` keeps the command in the *current* shell so cwd/env survive between
  * calls. Exactly one newline is injected before the marker line (in the printf

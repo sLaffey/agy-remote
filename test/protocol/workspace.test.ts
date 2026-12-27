@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { findWorkspaceRoot, resolveWorkspace } from '../../src/mcp/workspace.js';
 
-const TMP_ROOT = path.resolve(process.cwd(), '.research/m1/workspace-tests');
+const TMP_ROOT = mkdtempSync(path.join(os.tmpdir(), 'agy-remote-workspace-'));
 
 function scratch(name: string): string {
   const dir = path.join(TMP_ROOT, name);

@@ -5,6 +5,15 @@
   "type": "module",
   "description": "Run an Antigravity session on a remote SSH host: one-shot exec, persistent shell, tmux/nohup jobs, remote files.",
   "license": "MIT",
+  "author": "Laffey",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sLaffey/agy-remote.git"
+  },
+  "homepage": "https://github.com/sLaffey/agy-remote#readme",
+  "bugs": {
+    "url": "https://github.com/sLaffey/agy-remote/issues"
+  },
   "engines": {
     "node": ">=20"
   },

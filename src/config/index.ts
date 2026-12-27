@@ -1,7 +1,7 @@
 /**
  * agy-remote core — configuration, project mapping and host allowlist.
  *
- * Public surface is frozen by M1-CONTRACT.md §2.1.
+ * Public surface consumed by the runtime and the MCP tool layer.
  */
 import fs from 'node:fs/promises';
 import os from 'node:os';

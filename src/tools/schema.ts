@@ -2,8 +2,8 @@
  * Input-schema construction.
  *
  * Every schema declares the host-injected `toolSummary` property as an
- * optional string (M0 measured that the host injects it into eager tool
- * calls) and stays small enough to keep `tools/list` cheap.
+ * optional string (the host injects it into eager tool calls) and stays small
+ * enough to keep `tools/list` cheap.
  */
 
 import type { JsonSchema, JsonSchemaProperty } from './types.js';

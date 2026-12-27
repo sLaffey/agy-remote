@@ -16,14 +16,14 @@ import type { TestContext } from 'node:test';
 import { defaultConfig, saveConfig } from '../../src/config/index.js';
 import type { Config, ResolvedContext, Transport } from '../../src/contract.js';
 import { createSshTransport } from '../../src/transport/index.js';
-import { REPO_ROOT, makeTempDir } from './tmp.js';
+import { makeTempDir } from './tmp.js';
 import { SshdUnavailable, startSshd } from './sshd.js';
 import type { SshdHandle } from './sshd.js';
 
 export { SshdUnavailable };
 export type { SshdHandle };
 
-export const HOST_ALIAS = 'm1-test-host';
+export const HOST_ALIAS = 'agy-remote-test-host';
 
 /**
  * Every fixture gets its own tmux server: `TMUX_TMPDIR` is pushed to the remote
@@ -139,7 +139,7 @@ export async function makeFixture(opts: FixtureOptions = {}): Promise<Fixture> {
   const handle = requireSshd();
 
   const rand = crypto.randomBytes(4).toString('hex');
-  const remoteBase = `/tmp/agy-remote-m1-${rand}`;
+  const remoteBase = `/tmp/agy-remote-it-${rand}`;
   const remoteRoot = `${remoteBase}/root`;
   const remoteState = `${remoteBase}/state`;
   const tmuxTmpDir = `${remoteBase}/tmux`;
@@ -148,8 +148,9 @@ export async function makeFixture(opts: FixtureOptions = {}): Promise<Fixture> {
   fs.mkdirSync(tmuxTmpDir, { recursive: true, mode: 0o700 });
 
   const workspace = makeTempDir(`ws-${rand}`);
+  const longStateBase = path.join(os.tmpdir(), 'agy-remote-long-state', rand);
   const stateDir = opts.longStateDir
-    ? path.join(REPO_ROOT, '.research', 'm1', 'long-state', rand, 'x'.repeat(60))
+    ? path.join(longStateBase, 'x'.repeat(60))
     : path.join(workspace, '.agents', 'agy-remote');
   fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
 
@@ -159,7 +160,12 @@ export async function makeFixture(opts: FixtureOptions = {}): Promise<Fixture> {
       host: handle.host,
       port: handle.port,
       user: handle.user,
-      sshOptions: ['GlobalKnownHostsFile=/dev/null', `SetEnv=TMUX_TMPDIR=${tmuxTmpDir}`],
+      identityFile: handle.identityFile,
+      sshOptions: [
+        'GlobalKnownHostsFile=/dev/null',
+        'IdentitiesOnly=yes',
+        `SetEnv=TMUX_TMPDIR=${tmuxTmpDir}`,
+      ],
     },
   };
   config.projects = { [workspace]: { host: HOST_ALIAS, root: remoteRoot } };
@@ -198,7 +204,7 @@ export async function makeFixture(opts: FixtureOptions = {}): Promise<Fixture> {
       fs.rmSync(remoteBase, { recursive: true, force: true });
       fs.rmSync(workspace, { recursive: true, force: true });
       if (opts.longStateDir) {
-        fs.rmSync(path.join(REPO_ROOT, '.research', 'm1', 'long-state', rand), { recursive: true, force: true });
+        fs.rmSync(longStateBase, { recursive: true, force: true });
       }
     },
   };
@@ -223,7 +229,7 @@ export type RuntimeFixture = {
 export async function makeRuntimeFixture(): Promise<RuntimeFixture> {
   const handle = requireSshd();
   const rand = crypto.randomBytes(4).toString('hex');
-  const remoteBase = `/tmp/agy-remote-m1-rt-${rand}`;
+  const remoteBase = `/tmp/agy-remote-it-rt-${rand}`;
   const remoteRoot = `${remoteBase}/root`;
   const remoteState = `${remoteBase}/state`;
   const tmuxTmpDir = `${remoteBase}/tmux`;
@@ -241,9 +247,11 @@ export async function makeRuntimeFixture(): Promise<RuntimeFixture> {
       host: handle.host,
       port: handle.port,
       user: handle.user,
+      identityFile: handle.identityFile,
       sshOptions: [
         `UserKnownHostsFile=${handle.knownHostsFile}`,
         'GlobalKnownHostsFile=/dev/null',
+        'IdentitiesOnly=yes',
         `SetEnv=TMUX_TMPDIR=${tmuxTmpDir}`,
       ],
     },

@@ -1,16 +1,15 @@
 /**
- * Test-only temp dirs. Everything stays inside the repo under
- * `.research/m1/tmp` (gitignored) so tests never write outside the workspace.
+ * Test-only temp dirs under the OS temp directory, so tests never write into
+ * the repository and never depend on its layout.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 export const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..');
 
 export function makeTempDir(prefix: string): string {
-  const base = path.join(REPO_ROOT, '.research', 'm1', 'tmp');
-  fs.mkdirSync(base, { recursive: true });
-  return fs.mkdtempSync(path.join(base, `${prefix}-`));
+  return fs.mkdtempSync(path.join(os.tmpdir(), `agy-remote-${prefix}-`));
 }
 
 export function rmDir(dir: string): void {

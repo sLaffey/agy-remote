@@ -110,7 +110,7 @@ export async function requireRemoteFs(runtime: Runtime): Promise<RemoteFs> {
     throw new RemoteError(
       'INTERNAL',
       'remote file layer is unavailable (Runtime.fs is not implemented)',
-      'Use a runtime that provides Runtime.fs() (agy-remote M2 core).',
+      'Use a runtime that provides Runtime.fs().',
     );
   }
   return await runtime.fs();
@@ -129,7 +129,7 @@ export async function assertNotReadOnly(runtime: Runtime, action: string): Promi
   return resolved;
 }
 
-/** D18: readOnly + denyExec refuses command-class tools. */
+/** readOnly + denyExec refuses command-class tools. */
 export async function assertExecAllowed(runtime: Runtime): Promise<ResolvedContext | null> {
   let resolved: ResolvedContext;
   try {

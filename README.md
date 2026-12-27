@@ -1,25 +1,25 @@
 # agy-remote
 
-让**一个 Antigravity 会话整体在远端 SSH 主机上运行**：命令、持久 shell、后台作业、文件读写/编辑/搜索全部落在远端，本地只留一个零依赖的 stdio MCP server 加一层护栏 hook。
+让**一个 Antigravity 会话整体在远端 SSH 主机上运行**：命令、持久 shell、后台作业、文件读写 / 编辑 / 搜索全部落在远端，本地只留一个零依赖的 stdio MCP server 和一层护栏 hook。
 
-- 远端形态：**只做 SSH**（spawn 系统 `ssh`，零运行时依赖），架构上预留其他 transport。
-- 会话语义：**整会话切到远端**——靠 rules + SessionStart 注入 + `PreToolUse` 拒绝矩阵把本地文件/命令工具与 agy-fast 工具挡在门外。
-- 安全边界：**由 MCP server 自身强制**（主机白名单、远端根沙箱、只读模式、审计）。hook 只是护栏，出错即放行（fail open）。
+- **只做 SSH**：spawn 系统 `ssh`，零运行时依赖；直接复用 `~/.ssh/config`、ProxyJump、ssh-agent，并自带连接复用。
+- **整会话远端化**：rules + SessionStart 注入 + `PreToolUse` 拒绝矩阵把本地文件 / 命令工具与其它 MCP 工具挡在门外，agent 不会"顺手"在本地动手。
+- **边界由 server 自己守**：主机白名单、远端根沙箱、只读模式、审计日志都在 MCP server 内强制；hook 只是护栏，出错即放行。
 
-> 状态：**0.1.0**（M1–M4 完成）。CLI 端到端已验收：M1 12/12、M2 19/19、M3 8/8；`bash scripts/verify.sh` 末行 `ALL GREEN`。GUI（Desktop / IDE）行为尚未实测，见"已知限制"。
+当前版本 **0.1.0**。CLI（`agy`）已端到端验证；GUI（Desktop / IDE）行为尚未实测，见[已知限制](#已知限制)。
 
-## 与官方 Connect over SSH 的定位差异
+## 什么时候用它
 
-Antigravity 官方已有 *Connect over SSH*（App 在远端装 hub server，agent、工具、MCP、权限全部在远端跑）。本插件**不替代它**，而是覆盖它跑不了的场景：
+Antigravity 官方已有 *Connect over SSH*（在远端装 hub server，agent、工具、MCP、权限全部在远端跑）。**能装远端 hub 就优先用官方方案**；本插件覆盖它跑不了的场景：
 
 | | 官方 Connect over SSH | agy-remote |
 | :--- | :--- | :--- |
 | 远端依赖 | 需要在远端安装 hub server（64 位 Linux + glibc 2.26+） | 只需要系统 `ssh` + POSIX `sh` + `base64`（`tmux` / `rg` 可选，缺失自动退化） |
 | 状态 | 会话状态在远端 hub | 作业状态全在远端文件系统（跨插件重启可续查），本地只存配置与审计 |
-| 复用 | 自带通道 | 直接复用 `~/.ssh/config`、ProxyJump、ssh-agent，并自带 ControlMaster 连接复用 |
+| 复用 | 自带通道 | 复用 `~/.ssh/config`、ProxyJump、ssh-agent + ControlMaster 连接复用 |
 | GUI 原生能力 | 完整 | 无原生 diff / 检查点：`remote_edit` 返回 diff 文本 |
 
-如果你能装远端 hub，优先用官方方案。
+典型用途：远端是容器 / 精简镜像 / 非 glibc 环境；只想让"干活的那部分"在远端而保留本地 IDE；需要可续查的后台作业与审计。
 
 ## 环境要求
 
@@ -28,22 +28,28 @@ Antigravity 官方已有 *Connect over SSH*（App 在远端装 hub server，agen
 
 ## 安装
 
-1. 构建：`npm install && npm run build`（产物 `dist/mcp-server.mjs` 与 `dist/hooks/guard.mjs`，均 ≤ 1 MiB）。
-2. 放置插件：仓库级 `.agents/plugins/agy-remote/`（新会话即生效，无需重启），或 `agy plugin install ./`。
-3. 校验：`agy plugin validate --strict .`（应为零 error / warning）。
+仓库自带构建产物（`dist/`），安装不需要 `npm install`：
 
-环境变量：
+```bash
+git clone https://github.com/sLaffey/agy-remote.git
+agy plugin install ./agy-remote        # 全局安装；用 agy plugin list 确认
+```
 
-| 变量 | 作用 |
-| :--- | :--- |
-| `AGY_REMOTE_WORKSPACE` | 直接指定工作区（优先级最高） |
-| `PLUGIN_ROOT` | 宿主注入；未设 `AGY_REMOTE_WORKSPACE` 时从它向上找含 `.agents/` 或 `.git/` 的目录 |
-| `AGY_REMOTE_STATE_DIR` | 覆盖状态目录（默认 `<workspace>/.agents/agy-remote`） |
-| `AGY_REMOTE_GUARD_DEBUG` | 设为 `1` 时护栏 hook 在 stderr 打一行调试信息（默认完全静默） |
+其它方式：
+
+- **只对某个工作区生效**：把插件目录放到 `<workspace>/.agents/plugins/agy-remote/`，新会话即生效，无需重启。
+- **从源码构建**：`npm install && npm run build`（产物 `dist/mcp-server.mjs` 与 `dist/hooks/guard.mjs`，均 ≤ 1 MiB）。
+- **校验**：`agy plugin validate --strict ./agy-remote`（应为零 error / warning）。
+
+首次调用远端工具时 Antigravity 会请求授权；headless（`agy -p`）需要显式放行：
+
+```bash
+agy -p "..." --settings '{"permissions":{"allow":["mcp(agy-remote_remote/*)"]}}'
+```
 
 ## 快速开始
 
-让 agent 调用：
+让 agent 调用（或直接说"连到 prod 的 /srv/app"）：
 
 ```
 remote_connect { "host": "prod", "root": "/srv/app" }
@@ -51,6 +57,8 @@ remote_status
 ```
 
 `host` 必须是 `~/.ssh/config` 里的具体 `Host`，或在配置 `hosts` 中显式声明的主机；`root` 是远端绝对路径，之后所有远端路径都必须落在它里面。未配置映射时工具返回 `PROJECT_UNMAPPED` 并提示先连接——插件**不猜**远端根。
+
+连上之后，会话开始会注入一行 `remote mode ON`，本地 `run_command` / `read_file` / `write_file` / `edit_file` 会被护栏拦下并指向远端等价工具。
 
 ## 17 个工具
 
@@ -94,11 +102,11 @@ remote_status
 | `call_mcp_tool` | 仅当实参里出现 `agy-fast` 时 deny（不误伤其他 MCP server） |
 | `mcp_agy-remote_remote_*` 与其余内置工具 | 放行 |
 
-**护栏不是安全边界**：hook 崩溃、读不到配置、输入异常一律 fail open（放行）。真正拦得住的是 MCP server 自己的白名单/沙箱与 Antigravity 的权限审批。
+**护栏不是安全边界**：hook 崩溃、读不到配置、输入异常一律 fail open（放行）。真正拦得住的是 MCP server 自己的白名单 / 沙箱与 Antigravity 的权限审批。
 
 ## 配置
 
-状态目录默认 `<workspace>/.agents/agy-remote/`，配置由 `remote_connect` 创建/更新，也可以手改：
+状态目录默认 `<workspace>/.agents/agy-remote/`，配置由 `remote_connect` 创建 / 更新，也可以手改：
 
 ```json
 {
@@ -140,6 +148,15 @@ remote_status
 | `remoteStateDir` | 远端状态目录（作业、日志），支持 `~`。 |
 | `audit` | 是否写 `<stateDir>/audit.jsonl`（默认 true）。 |
 
+环境变量：
+
+| 变量 | 作用 |
+| :--- | :--- |
+| `AGY_REMOTE_WORKSPACE` | 直接指定工作区（优先级最高） |
+| `PLUGIN_ROOT` | 宿主注入；未设 `AGY_REMOTE_WORKSPACE` 时从它向上找含 `.agents/` 或 `.git/` 的目录 |
+| `AGY_REMOTE_STATE_DIR` | 覆盖状态目录（默认 `<workspace>/.agents/agy-remote`） |
+| `AGY_REMOTE_GUARD_DEBUG` | 设为 `1` 时护栏 hook 在 stderr 打一行调试信息（默认完全静默） |
+
 ## 安全须知
 
 - **主机白名单**：只允许 `~/.ssh/config` 中的具体 `Host` 与配置里显式声明的主机，拒绝裸 IP / 任意字符串。
@@ -148,7 +165,7 @@ remote_status
 - **只读模式**：见上表；`readOnly` **不是**对抗 agent 的安全边界（agent 仍可能通过其它通道改远端），需要严格只读审计时同时开 `denyExec`。
 - **认证**：固定 `-o BatchMode=yes`；不读、不记、不打印私钥，无交互式输入；`StrictHostKeyChecking=yes`，不自动写 `known_hosts`。
 - **注入**：模型提供的命令 / cwd / 路径 / 内容 / pattern 一律 base64 内嵌到固定脚本骨架，远端 `base64 -d` 解码；ssh 调用只用 argv 数组，绝不 `shell: true`，绝不 `eval` 解码结果。
-- **审计**：命令类与变更类操作每次调用追加一条 `<stateDir>/audit.jsonl`（成功与失败都记）；命令先脱敏（`--password/--token/--secret/-p` 等值与 `ENV=value` 替换为 `***`）并限长 500 字符。
+- **审计**：命令类与变更类操作每次调用追加一条 `<stateDir>/audit.jsonl`（成功与失败都记）；命令先脱敏（`--password` / `--token` / `--secret` / `-p` 等值与 `ENV=value` 替换为 `***`）并限长 500 字符。
 - **审计脱敏不是万能的**：它只覆盖常见 flag 与 `ENV=value` 形式，命令本身仍会落盘，不要把密钥直接写进命令行。
 
 ## 错误码
@@ -157,13 +174,14 @@ remote_status
 
 ## 已知限制
 
-- **GUI（Desktop / IDE）未实测**：M0 只在 CLI（`agy` 1.6.4）验证过插件发现、MCP、hooks、rules、溢盘与后台任务行为。
+- **GUI（Desktop / IDE）未实测**：插件发现、MCP、hooks、rules、溢盘与后台任务行为只在 CLI（`agy` 1.6.4）验证过。
 - **swarm worker** 是否挂载插件 MCP / rules 未验证（自定义 subagent 已验证会继承 MCP 与 hooks）。
+- **非 GNU 远端**（macOS / BSD / BusyBox）未实测；远端缺 `realpath` 的回退分支未在真实环境触发过。
 - **宿主超时 ≠ 远端终止**：MCP 调用超时后远端进程可能仍在跑，长任务必须用作业模型（启动 / 轮询 / 取回）。
 - **输出上限**：单次结果 8000 字符（硬顶 9000）；更长的输出用 `remote_job_output` 的 `offset` / `tailBytes` 分页，或让命令自己 `head` / `tail`。
-- **服务端缓冲上限**：单次 `remote_exec` 的 stdout/stderr 各最多保留 8 MiB（头 4 MiB + 尾 4 MiB），超出部分丢弃并在文本里写明省略字节数（`truncated` / `omittedBytes`）；持久 shell 同理（`truncated` / `omittedChars`）。文件层一旦收到被截断的输出会直接报错，**不会**返回半截文件或半份列表。
-- **文件层边界**：单文件读/写上限 5 MiB；单次 `remote_edit` 暂存总量上限 16 MiB；单次 `remote_read` 返回内容总量上限 16 MiB；`remote_write` **不自动创建父目录**（先 `remote_fs` 的 `mkdir`）。
-- **`contextLines`**：目前只扩大远端检索窗口，命中里**不含**上下文行（契约的 `SearchHit` 没有上下文字段）。
+- **服务端缓冲上限**：单次 `remote_exec` 的 stdout / stderr 各最多保留 8 MiB（头 4 MiB + 尾 4 MiB），超出部分丢弃并在文本里写明省略字节数（`truncated` / `omittedBytes`）；持久 shell 同理（`truncated` / `omittedChars`）。文件层一旦收到被截断的输出会直接报错，**不会**返回半截文件或半份列表。
+- **文件层边界**：单文件读 / 写上限 5 MiB；单次 `remote_edit` 暂存总量上限 16 MiB；单次 `remote_read` 返回内容总量上限 16 MiB；`remote_write` **不自动创建父目录**（先 `remote_fs` 的 `mkdir`）。
+- **`contextLines`**：目前只扩大远端检索窗口，命中里**不含**上下文行。
 - **无 rsync / 无符号大纲 / 无原生 diff 与检查点**：`remote_edit` 返回 diff 文本，GUI 不会显示原生 diff 视图。
 - 护栏 hook 只注册 `SessionStart` 与 `PreToolUse`；`PostToolUse` / `Stop` 未使用。
 
@@ -174,20 +192,23 @@ npm install
 npm run typecheck          # core + surface
 npm run test:unit          # core 单测（含 guard）
 npm run test:protocol      # surface 协议测试（fake Runtime）
-npm run test:integration   # 临时隔离 sshd 集成测试（无 /usr/bin/sshd 时跳过）
+npm run test:integration   # 隔离 sshd 集成测试（无 sshd 时跳过）
 npm run build              # dist/mcp-server.mjs + dist/hooks/guard.mjs
 npm run validate           # agy plugin validate --strict .
-npm run verify             # 以上全部 + 产物体积/语法检查
+npm run verify             # 以上全部 + 产物体积 / 语法检查，末行 ALL GREEN
 ```
 
-端到端验收（临时隔离 sshd + 仓库级插件 + 一次 `agy -p` 会话，夹具在 `.research/m1/e2e/`，该目录已 gitignore，属于本地验收设施）：
+目录：`src/contract.ts`（冻结契约）、`src/{config,transport,session,sessions,jobs,audit,util,fs,guard}/` + `src/runtime.ts`（core）、`src/{mcp,tools}/` + `src/index.ts`（surface）、`scripts/`、`test/`、`docs/`。
 
-```bash
-bash .research/m1/e2e/run-e2e.sh m1                              # 连接与会话层（12 步）
-bash .research/m1/e2e/run-e2e.sh m2                              # 文件层（19 步）
-AGY_REMOTE_E2E_GUARD=1 bash .research/m1/e2e/run-e2e.sh m3       # 整会话护栏（8 步）
-```
+开发者文档：
 
-目录：`src/contract.ts`（冻结契约）、`src/{config,transport,session,sessions,jobs,audit,util,fs,guard}/` + `src/runtime.ts`（core）、`src/{mcp,tools}/` + `src/index.ts`（surface）、`scripts/`、`test/`。契约与决策记录见 [M1-CONTRACT.md](M1-CONTRACT.md)、[M2-CONTRACT.md](M2-CONTRACT.md)、[M3-CONTRACT.md](M3-CONTRACT.md)、[DECISIONS.md](DECISIONS.md)、[M0-RESULTS.md](M0-RESULTS.md)、[PLAN.md](PLAN.md)。
+- [docs/architecture.md](docs/architecture.md)：分层、core 公开 API、硬性不变量、构建与测试、夹具约束。
+- [docs/protocols.md](docs/protocols.md)：exec 骨架、持久 shell marker、作业模型、连接层、文件层远端约定与限额。
+- [docs/guard.md](docs/guard.md)：hook 输入输出契约、状态解析、决策矩阵、注入文案。
+- [docs/decisions.md](docs/decisions.md)：设计决策与被否掉的做法。
 
 许可证：MIT（见 [LICENSE](LICENSE)）。
+
+## AI 声明
+
+本项目使用 MiniMax M4 与 DeepSeek V4.1 Flash 1214 协作开发，感谢这些模型及其开发者的贡献。

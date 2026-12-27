@@ -1,7 +1,7 @@
 /**
  * agy-remote core — small pure helpers shared by transport / jobs / sessions.
  *
- * Public surface is frozen by M1-CONTRACT.md §2.1:
+ * Public surface consumed by the MCP tool layer:
  *   sliceOutput, redactCommand, toBase64, assertInsideRoot
  */
 import path from 'node:path';

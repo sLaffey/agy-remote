@@ -1,5 +1,5 @@
 /**
- * agy-remote core — remote jobs (M1-CONTRACT.md §5).
+ * agy-remote core — remote jobs (see docs/protocols.md).
  *
  * All state lives on the remote host under `<remoteStateDir>/jobs/<jobId>/`
  * (`cmd.sh`, `log`, `status`, `meta`, `pid`), so a job stays queryable after

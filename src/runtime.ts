@@ -1,12 +1,9 @@
 /**
- * agy-remote core — Runtime assembly (M1-CONTRACT.md §2.1).
+ * agy-remote core — Runtime assembly.
  *
  * Wires config + host allowlist + transport + jobs + sessions + audit for one
  * workspace. `transport()` / `jobs()` / `sessions()` share a single transport
  * instance and rebuild it when the resolved host changes.
- *
- * M1 note: `readOnly` is surfaced (context + status) but not yet enforced;
- * write-class interception lands with the file tools in M2.
  */
 import path from 'node:path';
 import { RemoteError } from './contract.js';

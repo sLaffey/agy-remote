@@ -1,5 +1,5 @@
 /**
- * Tool registry: the 17 MCP tools exposed by agy-remote (M1 + M2 file layer).
+ * Tool registry: the 17 MCP tools exposed by agy-remote.
  */
 
 import { connectTool, shellStateTool, statusTool } from './connection.js';

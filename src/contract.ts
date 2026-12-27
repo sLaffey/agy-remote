@@ -1,5 +1,5 @@
 /**
- * agy-remote — M1 shared contract (FROZEN).
+ * agy-remote — shared contract (FROZEN).
  *
  * Both the "core" (config / transport / session / jobs / audit / util) and the
  * "surface" (mcp / tools / entry) implement against this file.
@@ -37,8 +37,8 @@ export type ProjectMapping = {
   shell?: string;
   jobRunner?: JobRunner;
   /**
-   * Strict read-only (added for M2/D18): when true together with `readOnly`, the
-   * command-class tools (exec / shell / job start) are refused with READ_ONLY.
+   * Strict read-only: when true together with `readOnly`, the command-class
+   * tools (exec / shell / job start) are refused with READ_ONLY.
    */
   denyExec?: boolean;
 };
@@ -58,7 +58,7 @@ export type Config = {
   /** Remote state dir; "~" allowed, default "~/.cache/agy-remote". */
   remoteStateDir: string;
   audit: boolean;
-  /** Guard-rail hooks for whole-session remote mode (added for M3). */
+  /** Guard-rail hooks for whole-session remote mode. */
   guard?: GuardConfig;
 };
 
@@ -101,9 +101,9 @@ export type ExecResult = {
   timedOut: boolean;
   /** True when local ssh was killed on timeout, so the remote command may still run. */
   remoteMayStillRun: boolean;
-  /** True when output was capped in memory to protect the server (added for M4). */
+  /** True when output was capped in memory to protect the server. */
   truncated?: boolean;
-  /** Bytes dropped by the in-memory cap (added for M4). */
+  /** Bytes dropped by the in-memory cap. */
   omittedBytes?: number;
 };
 
@@ -119,9 +119,9 @@ export type ShellResult = {
   shellRespawned: boolean;
   /** Human-readable note, e.g. "shell was abandoned after timeout; cwd/env lost". */
   note?: string;
-  /** True when output was capped in memory to protect the server (added for M4). */
+  /** True when output was capped in memory to protect the server. */
   truncated?: boolean;
-  /** Characters dropped by the in-memory cap (added for M4). */
+  /** Characters dropped by the in-memory cap. */
   omittedChars?: number;
 };
 
@@ -234,13 +234,13 @@ export type AuditEntry = {
   durationMs?: number;
   truncated?: boolean;
   jobId?: string;
-  /** tmux session name, for session-scoped tools (added for D2). */
+  /** tmux session name, for session-scoped tools. */
   session?: string;
-  /** Remote path a file-layer tool touched (added for M2). */
+  /** Remote path a file-layer tool touched. */
   path?: string;
-  /** Bytes read or written by a file-layer tool (added for M2). */
+  /** Bytes read or written by a file-layer tool. */
   bytes?: number;
-  /** True when a mutation-class call only produced a diff (added for M2). */
+  /** True when a mutation-class call only produced a diff. */
   dryRun?: boolean;
   error?: string;
 };
@@ -266,7 +266,7 @@ export type ConnectArgs = {
   readOnly?: boolean;
   shell?: string;
   jobRunner?: JobRunner;
-  /** Strict read-only: also refuse command-class tools (added for M2/D18). */
+  /** Strict read-only: also refuse command-class tools. */
   denyExec?: boolean;
 };
 
@@ -294,11 +294,11 @@ export interface Runtime {
   readonly audit: AuditLog;
   /** Head+tail slice that keeps the payload under maxChars. */
   sliceOutput(text: string, maxChars?: number): OutputSlice;
-  /** Remote file layer (added for M2). Optional so M1 implementations stay valid. */
+  /** Remote file layer. Optional so minimal Runtime implementations stay valid. */
   fs?(): Promise<RemoteFs>;
 }
 
-/* ------------------------------------------------------------ guard (M3) */
+/* ------------------------------------------------------------------ guard */
 
 export type GuardMode = 'off' | 'deny' | 'ask';
 
@@ -315,7 +315,7 @@ export type GuardConfig = {
   allowReadPrefixes?: string[];
 };
 
-/* --------------------------------------------------------------- fs (M2) */
+/* --------------------------------------------------------------------- fs */
 
 export type ReadRange = { startLine?: number; endLine?: number };
 export type ReadOptions = { ranges?: ReadRange[]; maxBytesPerFile?: number; encoding?: 'utf8' | 'base64' };

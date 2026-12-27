@@ -27,7 +27,7 @@ export type PersistentShellDeps = {
    * structured error and leaves no half-initialised shell behind.
    */
   initCommand?: string;
-  /** In-memory cap for one channel's pending output (M4 / D20). */
+  /** In-memory cap for one channel's pending output. */
   outputCapChars?: number;
 };
 

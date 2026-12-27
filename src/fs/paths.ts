@@ -1,4 +1,4 @@
-/** Path, mode and naming helpers for the M2 remote file layer. */
+/** Path, mode and naming helpers for the remote file layer. */
 import path from 'node:path';
 import { RemoteError } from '../contract.js';
 import { assertInsideRoot } from '../util/index.js';

@@ -1,5 +1,5 @@
 /**
- * agy-remote core — M2 remote file layer public entry point.
+ * agy-remote core — remote file layer public entry point.
  *
  * buildCreateRemoteFs(ctx, transport) binds every file operation to one
  * resolved project context and its Transport. All model text is base64

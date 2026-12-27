@@ -1,5 +1,5 @@
 /**
- * agy-remote core — remote script helpers for the M2 file layer.
+ * agy-remote core — remote script helpers for the file layer.
  *
  * Every model-supplied string (path, pattern, glob, mode, file content) is
  * embedded as base64 inside a fixed skeleton and decoded remotely into a shell

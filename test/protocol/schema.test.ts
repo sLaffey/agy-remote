@@ -71,7 +71,7 @@ test('every tool declares toolSummary as an optional string and rejects extra pr
   }
 });
 
-test('tool parameters and required lists match the M1+M2 contract', () => {
+test('tool parameters and required lists match the contract', () => {
   for (const tool of createTools()) {
     const expected = EXPECTED[tool.name];
     assert.ok(expected !== undefined, `unexpected tool ${tool.name}`);

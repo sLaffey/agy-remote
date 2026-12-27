@@ -4158,7 +4158,7 @@ async function requireRemoteFs(runtime) {
     throw new RemoteError(
       "INTERNAL",
       "remote file layer is unavailable (Runtime.fs is not implemented)",
-      "Use a runtime that provides Runtime.fs() (agy-remote M2 core)."
+      "Use a runtime that provides Runtime.fs()."
     );
   }
   return await runtime.fs();

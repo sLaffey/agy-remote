@@ -1,5 +1,5 @@
 /**
- * agy-remote M3 guard — pure decision logic for whole-session remote mode.
+ * agy-remote guard — pure decision logic for whole-session remote mode.
  *
  * The guard hook is a strong nudge, never a security boundary: every failure
  * mode is fail-open (see src/guard/hook.ts). `decide` and `sessionMessage` are

@@ -15,6 +15,7 @@ export type SshdHandle = {
   port: number;
   user: string;
   knownHostsFile: string;
+  identityFile: string;
   dir: string;
   logFile: string;
   stop(): Promise<void>;
@@ -29,6 +30,7 @@ type SshdInfo = {
   port?: number;
   user?: string;
   knownHostsFile?: string;
+  identityFile?: string;
   dir?: string;
   logFile?: string;
 };
@@ -74,7 +76,7 @@ export async function startSshd(): Promise<SshdHandle> {
     child.kill('SIGTERM');
     throw new SshdUnavailable(info.skip);
   }
-  if (!info.ok || info.port === undefined || !info.knownHostsFile || !info.user) {
+  if (!info.ok || info.port === undefined || !info.knownHostsFile || !info.identityFile || !info.user) {
     child.kill('SIGTERM');
     throw new Error(`sshd fixture failed: ${info.error ?? 'unknown error'}${info.log ? `\n${info.log}` : ''}`);
   }
@@ -103,6 +105,7 @@ export async function startSshd(): Promise<SshdHandle> {
     port: info.port,
     user: info.user,
     knownHostsFile: info.knownHostsFile,
+    identityFile: info.identityFile,
     dir: info.dir ?? '',
     logFile: info.logFile ?? '',
     stop,

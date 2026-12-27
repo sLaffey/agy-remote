@@ -3,27 +3,42 @@
  * Start an isolated OpenSSH server for the integration tests.
  *
  * - listens on 127.0.0.1 on a random free port
- * - uses its own host key and its own authorized_keys (a read-only copy of
- *   ~/.ssh/id_ed25519.pub); it never writes to ~/.ssh and never touches the
- *   system sshd
+ * - generates its own throwaway host key and its own throwaway client key pair
+ *   in a private temp dir; it never reads or writes ~/.ssh and never touches
+ *   the system sshd
  * - prints exactly one JSON line on stdout and then stays alive until SIGTERM,
- *   SIGINT, stdin EOF or process exit (sshd is always stopped again)
+ *   SIGINT, stdin EOF or process exit (sshd is always stopped again and the
+ *   temp dir is removed)
  *
  * Usage:
- *   node scripts/sshd-test.mjs            # start + print JSON, wait
+ *   node scripts/sshd-test.mjs             # start + print JSON, wait
  *   node scripts/sshd-test.mjs --selfcheck # start, run one ssh round trip, stop
+ *
+ * Optional environment overrides:
+ *   AGY_REMOTE_TEST_SSHD       absolute path to the sshd binary
+ *   AGY_REMOTE_TEST_SSH_KEYGEN absolute path to the ssh-keygen binary
  */
 import { spawn } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '..');
-const SSHD = '/usr/bin/sshd';
-const SSH_KEYGEN = '/usr/bin/ssh-keygen';
 const selfcheck = process.argv.slice(2).includes('--selfcheck');
+
+function firstExisting(candidates) {
+  for (const candidate of candidates) {
+    if (candidate && fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+const SSHD = firstExisting([process.env.AGY_REMOTE_TEST_SSHD, '/usr/sbin/sshd', '/usr/bin/sshd']);
+const SSH_KEYGEN = firstExisting([
+  process.env.AGY_REMOTE_TEST_SSH_KEYGEN,
+  '/usr/bin/ssh-keygen',
+  '/usr/local/bin/ssh-keygen',
+]);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -73,35 +88,28 @@ function canConnect(port) {
 }
 
 async function main() {
-  if (!fs.existsSync(SSHD)) {
-    emit({ skip: `${SSHD} not found: integration tests need an OpenSSH server binary` });
+  if (!SSHD) {
+    emit({
+      skip: 'no sshd binary found (set AGY_REMOTE_TEST_SSHD): integration tests need an OpenSSH server',
+    });
     return;
   }
-  if (!fs.existsSync(SSH_KEYGEN)) {
-    emit({ skip: `${SSH_KEYGEN} not found: cannot generate a throwaway host key` });
-    return;
-  }
-
-  const publicKeyPath = path.join(os.homedir(), '.ssh', 'id_ed25519.pub');
-  let authorizedKeys;
-  try {
-    authorizedKeys = fs.readFileSync(publicKeyPath, 'utf8');
-  } catch {
-    emit({ skip: `${publicKeyPath} is not readable: the fixture needs a public key to authorize` });
-    return;
-  }
-  if (authorizedKeys.trim() === '') {
-    emit({ skip: `${publicKeyPath} is empty` });
+  if (!SSH_KEYGEN) {
+    emit({
+      skip: 'no ssh-keygen binary found (set AGY_REMOTE_TEST_SSH_KEYGEN): cannot generate throwaway keys',
+    });
     return;
   }
 
-  const runId = `${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
-  const dir = path.join(REPO_ROOT, '.research', 'm1-sshd', runId);
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agy-remote-sshd-'));
 
   const hostKey = path.join(dir, 'host_key');
-  await run(SSH_KEYGEN, ['-q', '-t', 'ed25519', '-N', '', '-C', 'agy-remote-m1-test', '-f', hostKey]);
-  fs.writeFileSync(path.join(dir, 'authorized_keys'), authorizedKeys, { mode: 0o600 });
+  await run(SSH_KEYGEN, ['-q', '-t', 'ed25519', '-N', '', '-C', 'agy-remote-test-host', '-f', hostKey]);
+  const clientKey = path.join(dir, 'client_key');
+  await run(SSH_KEYGEN, ['-q', '-t', 'ed25519', '-N', '', '-C', 'agy-remote-test-client', '-f', clientKey]);
+  fs.writeFileSync(path.join(dir, 'authorized_keys'), fs.readFileSync(`${clientKey}.pub`, 'utf8'), {
+    mode: 0o600,
+  });
 
   const port = await freePort();
   const configPath = path.join(dir, 'sshd_config');
@@ -142,6 +150,11 @@ async function main() {
     } catch {
       /* already gone */
     }
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      /* best effort */
+    }
   };
   process.on('exit', stop);
   process.on('SIGTERM', () => {
@@ -170,8 +183,8 @@ async function main() {
     } catch {
       log = '(no log)';
     }
-    stop();
     emit({ error: `isolated sshd did not start on 127.0.0.1:${port}`, log });
+    stop();
     process.exit(1);
   }
 
@@ -181,6 +194,7 @@ async function main() {
     port,
     user: os.userInfo().username,
     knownHostsFile,
+    identityFile: clientKey,
     dir,
     logFile,
     pid: sshd.pid,
@@ -200,7 +214,11 @@ async function main() {
           '-o',
           `UserKnownHostsFile=${knownHostsFile}`,
           '-o',
+          'IdentitiesOnly=yes',
+          '-o',
           'LogLevel=ERROR',
+          '-i',
+          clientKey,
           '-p',
           String(port),
           '-l',
@@ -217,8 +235,8 @@ async function main() {
       });
       child.on('close', (code) => resolve({ code, stdout: stdout.trim() }));
     });
-    stop();
     emit({ selfcheck: out });
+    stop();
     process.exit(out.code === 0 && out.stdout === 'selfcheck-ok' ? 0 : 1);
   }
 
